@@ -1,0 +1,66 @@
+# Nginx site for WellWise, behind Cloudflare with SSL set to "Full (strict)".
+# Copy to /etc/nginx/sites-available/wellwise, change the domain, PHP version and
+# certificate paths, then:
+#   sudo ln -s /etc/nginx/sites-available/wellwise /etc/nginx/sites-enabled/
+#   sudo nginx -t && sudo systemctl reload nginx
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name wellwise.example www.wellwise.example;
+    return 301 https://wellwise.example$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name wellwise.example www.wellwise.example;
+
+    # Cloudflare origin certificate (Cloudflare dashboard -> SSL/TLS -> Origin Server).
+    ssl_certificate     /etc/ssl/cloudflare/wellwise.pem;
+    ssl_certificate_key /etc/ssl/cloudflare/wellwise.key;
+
+    if ($host = www.wellwise.example) {
+        return 301 https://wellwise.example$request_uri;
+    }
+
+    root /var/www/wellwise/public;
+    index index.php;
+    charset utf-8;
+
+    # Product images, proofs of payment and email attachments (up to 10 files of 10 MB).
+    client_max_body_size 110M;
+
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+    add_header Referrer-Policy "strict-origin-when-cross-origin";
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # Built assets have hashed names, so they can be cached for a year.
+    location /build/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        access_log off;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    error_page 404 /index.php;
+
+    location ~ ^/index\.php(/|$) {
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_hide_header X-Powered-By;
+        fastcgi_read_timeout 60s;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}

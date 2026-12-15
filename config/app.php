@@ -97,6 +97,12 @@ return [
 
     'cipher' => 'AES-256-CBC',
 
+    /*
+    | Proxies in front of the app whose X-Forwarded-* headers are believed, so visitors' real
+    | addresses and https are seen. "*" behind Cloudflare; empty when nothing sits in front.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     'key' => env('APP_KEY'),
 
     'previous_keys' => [
