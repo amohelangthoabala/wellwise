@@ -64,7 +64,7 @@ main() {
 
     step "Building the front end"
     "$NPM" ci --no-audit --no-fund --loglevel=error
-    "$NPM" run build
+    "$NPM" run build 2>&1 | tail -n 3
 
     step "Updating the database"
     "$PHP" artisan migrate --force
