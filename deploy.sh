@@ -252,6 +252,7 @@ check_env() {
     [[ -n "$(env_value DB_USERNAME)" ]] || problems+=("DB_USERNAME is empty")
     [[ -n "$(env_value DB_PASSWORD)" ]] || problems+=("DB_PASSWORD is empty")
     [[ "$(env_value MAIL_FROM_ADDRESS)" != *example* ]] || problems+=("MAIL_FROM_ADDRESS is still an example address")
+    [[ "$(env_value APP_ENV)" == production ]] || problems+=("APP_ENV must be production (a local .env would create a test login on the live site)")
     [[ "$(env_value APP_DEBUG)" != true ]] || problems+=("APP_DEBUG must be false on the live site")
 
     if [[ ${#problems[@]} -gt 0 ]]; then
