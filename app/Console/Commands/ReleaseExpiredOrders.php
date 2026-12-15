@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Actions\Orders\ExpireOrder;
 use App\Models\Order;
+use App\Support\MoPay\OnlinePayments;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -12,11 +13,16 @@ use Illuminate\Console\Command;
 #[Description('Expire unpaid orders whose stock hold has run out and put the stock back')]
 class ReleaseExpiredOrders extends Command
 {
-    public function handle(ExpireOrder $expire): int
+    public function handle(ExpireOrder $expire, OnlinePayments $online): int
     {
         $count = 0;
 
-        Order::query()->reservationExpired()->each(function (Order $order) use ($expire, &$count) {
+        Order::query()->reservationExpired()->each(function (Order $order) use ($expire, $online, &$count) {
+            // Someone may have paid online and closed the page: ask MoPay before letting the order go.
+            if (OnlinePayments::enabled() && $online->checkOpen($order, 0) > 0) {
+                return;
+            }
+
             $count += (int) $expire->handle($order);
         });
 

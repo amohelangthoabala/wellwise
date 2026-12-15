@@ -9,6 +9,8 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Requires the server cron: * * * * * php artisan schedule:run
+// Online payments first, so an order paid on MoPay is confirmed before its hold runs out.
+Schedule::command('payments:check-pending')->everyTwoMinutes()->withoutOverlapping();
 Schedule::command('orders:release-expired')->everyFiveMinutes()->withoutOverlapping();
 
 // Shared hosting has no always-on queue worker, so the every-minute cron works through the queue:

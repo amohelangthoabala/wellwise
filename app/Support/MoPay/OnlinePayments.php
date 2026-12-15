@@ -17,6 +17,7 @@ use App\Models\Payment;
 use App\Models\PaymentSession;
 use App\Models\Setting;
 use App\Support\Mailer;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -121,6 +122,34 @@ class OnlinePayments
         }
 
         return $this->complete($session);
+    }
+
+    /**
+     * Asks MoPay about payments that were started but never confirmed, for customers who paid
+     * and closed the page before coming back. MoPay has no webhook for this project, so the
+     * scheduler runs this every few minutes. Returns how many payments it confirmed.
+     */
+    public function checkOpen(?Model $payable = null, int $notCheckedForSeconds = 60): int
+    {
+        $confirmed = 0;
+
+        PaymentSession::query()
+            ->whereNotNull('session_id')
+            ->whereNull('payment_id')
+            ->whereIn('status', [PaymentSessionStatus::Created, PaymentSessionStatus::Processing])
+            ->where('created_at', '>=', now()->subDays(2))
+            ->when($payable, fn ($query) => $query->whereMorphedTo('payable', $payable))
+            ->where(fn ($query) => $query->whereNull('checked_at')->orWhere('checked_at', '<=', now()->subSeconds($notCheckedForSeconds)))
+            ->orderBy('id')
+            ->each(function (PaymentSession $session) use (&$confirmed) {
+                try {
+                    $confirmed += (int) ($this->sync($session)->payment_id !== null);
+                } catch (Throwable $e) {
+                    Log::warning('MoPay status check failed', ['session' => $session->id, 'error' => $e->getMessage()]);
+                }
+            });
+
+        return $confirmed;
     }
 
     /** Records the payment once, however many times MoPay or the customer comes back. */

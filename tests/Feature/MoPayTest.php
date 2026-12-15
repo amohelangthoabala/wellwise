@@ -274,3 +274,46 @@ it('reports sales by book and by how they were paid, with a CSV for reconciling'
     $this->actingAs(User::factory()->create(['role' => UserRole::Orders]));
     $this->get('/admin/reports/sales')->assertForbidden();
 });
+
+it('confirms a payment from the scheduler when the customer never came back', function () {
+    fakeMoPay(['status' => 'PROCESSING', 'transactionStatus' => null]);
+    $order = mopayOrder();
+    payOnline($order);
+
+    $this->artisan('payments:check-pending')->assertSuccessful();
+    expect($order->fresh()->status)->toBe(OrderStatus::AwaitingPayment);
+
+    config(['testing.mopay_session' => []]);
+    $this->travel(2)->minutes();
+    $this->artisan('payments:check-pending')->expectsOutputToContain('Confirmed 1')->assertSuccessful();
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Paid);
+});
+
+it('asks MoPay before expiring an unpaid order', function () {
+    fakeMoPay(['status' => 'PROCESSING', 'transactionStatus' => null]);
+    $order = mopayOrder();
+    payOnline($order);
+    $this->artisan('payments:check-pending');
+
+    config(['testing.mopay_session' => []]);
+    $this->travel(3)->days();
+    $order->update(['reserved_until' => now()->subMinute()]);
+    PaymentSession::query()->update(['created_at' => now()->subHour()]);
+
+    $this->artisan('orders:release-expired')->assertSuccessful();
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Paid);
+});
+
+it('still expires an order whose online payment never went through', function () {
+    fakeMoPay(['status' => 'EXPIRED', 'transactionStatus' => null]);
+    $order = mopayOrder();
+    payOnline($order);
+    $order->update(['reserved_until' => now()->subMinute()]);
+
+    $this->artisan('orders:release-expired')->assertSuccessful();
+
+    expect($order->fresh()->status)->toBe(OrderStatus::Expired)
+        ->and(PaymentSession::query()->sole()->status)->toBe(PaymentSessionStatus::Expired);
+});
