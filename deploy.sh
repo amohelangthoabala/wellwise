@@ -251,7 +251,6 @@ check_env() {
     [[ -n "$(env_value DB_DATABASE)" ]] || problems+=("DB_DATABASE is empty")
     [[ -n "$(env_value DB_USERNAME)" ]] || problems+=("DB_USERNAME is empty")
     [[ -n "$(env_value DB_PASSWORD)" ]] || problems+=("DB_PASSWORD is empty")
-    [[ "$(env_value MAIL_FROM_ADDRESS)" != *example* ]] || problems+=("MAIL_FROM_ADDRESS is still an example address")
     [[ "$(env_value APP_ENV)" == production ]] || problems+=("APP_ENV must be production (a local .env would create a test login on the live site)")
     [[ "$(env_value APP_DEBUG)" != true ]] || problems+=("APP_DEBUG must be false on the live site")
 
@@ -262,6 +261,7 @@ check_env() {
         fail "Fix these in $APP_DIR/.env, then run the script again."
     fi
 
+    [[ "$(env_value MAIL_FROM_ADDRESS)" != *example* ]] || warn "MAIL_FROM_ADDRESS is still an example address: set it before emails go out."
     [[ -n "$(env_value RESEND_API_KEY)" ]] || warn "RESEND_API_KEY is empty: emails will not be sent until it is set."
     [[ -n "$(env_value MOPAY_API_KEY)" ]] || note "MOPAY_API_KEY is empty: online payment is off."
 }
