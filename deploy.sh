@@ -290,8 +290,9 @@ on_failure() {
     printf '\n\033[1;31mX The deploy stopped because a step failed (see above).\033[0m\n' >&2
     if [[ "$1" == 1 ]]; then
         "$PHP" artisan up >/dev/null 2>&1 || true
-        printf '  The site is back up on the code it had before the failed step.\n' >&2
-        printf '  Fix the problem and run the script again.\n' >&2
+        printf '  The site is out of maintenance mode, but the update is only partly applied:\n' >&2
+        printf '  the new code is in place and later steps did not run. Fix the problem and\n' >&2
+        printf '  run the script again soon; it picks up where it failed.\n' >&2
     fi
     exit 1
 }
