@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\StaffInviteController;
 use App\Http\Controllers\Site\AccountController;
 use App\Http\Controllers\Site\CartController;
 use App\Http\Controllers\Site\CheckoutController;
@@ -67,6 +68,13 @@ Route::name('site.')->group(function () {
         Route::post('newsletter', [NewsletterController::class, 'store'])->name('newsletter.store');
         Route::post('events/{slug}/apply', [EventApplicationController::class, 'store'])->name('events.apply');
     });
+});
+
+// New staff choose their password from the invite email. The link is checked in the controller,
+// so an old link shows a friendly message instead of an error page.
+Route::middleware(['guest', 'throttle:10,1'])->group(function () {
+    Route::get('staff/invite/{user}', [StaffInviteController::class, 'show'])->name('staff.invite');
+    Route::post('staff/invite/{user}', [StaffInviteController::class, 'store'])->name('staff.invite.store');
 });
 
 require __DIR__.'/admin.php';

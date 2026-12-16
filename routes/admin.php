@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\RegistrationController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SalesReportController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StaffController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -58,11 +59,16 @@ Route::middleware(['auth', 'verified', 'staff'])->group(function () {
         Route::middleware('can:manage-settings')->group(function () {
             Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
             Route::post('settings/{section}', [SettingsController::class, 'update'])->name('settings.update')
-                ->whereIn('section', ['shop', 'payments', 'orders', 'contact', 'files']);
+                ->whereIn('section', ['shop', 'payments', 'orders', 'contact', 'emails', 'files']);
             Route::resource('delivery', DeliveryController::class)->only(['index', 'store', 'update', 'destroy'])
                 ->parameters(['delivery' => 'delivery']);
             Route::get('reports/sales', [SalesReportController::class, 'index'])->name('reports.sales');
             Route::get('reports/sales.csv', [SalesReportController::class, 'export'])->name('reports.sales.export');
+            Route::get('staff', [StaffController::class, 'index'])->name('staff.index');
+            Route::post('staff', [StaffController::class, 'store'])->name('staff.store');
+            Route::put('staff/{user}', [StaffController::class, 'update'])->name('staff.update');
+            Route::post('staff/{user}/invite', [StaffController::class, 'invite'])->name('staff.invite');
+            Route::delete('staff/{user}', [StaffController::class, 'destroy'])->name('staff.destroy');
             Route::get('emails', [EmailLogController::class, 'index'])->name('emails.index');
             Route::post('emails/{email}/resend', [EmailLogController::class, 'resend'])->name('emails.resend');
         });

@@ -12,16 +12,17 @@ MoPay's statements.
 1. In the MoPay dashboard, create a project and an API key. Use a sandbox key first.
 2. Add the key to `.env`:
 
-   ```
-   MOPAY_API_KEY=...
-   ```
+    ```
+    MOPAY_API_KEY=...
+    ```
 
 3. In the MoPay project, add a webhook:
-   - URL: `https://YOUR-DOMAIN/webhooks/mopay`
-   - Event: `payment.succeeded`
-   - Token: make up a long random string and put the same value in `.env` as `MOPAY_WEBHOOK_TOKEN`.
+    - URL: `https://YOUR-DOMAIN/webhooks/mopay`
+    - Event: `payment.succeeded`
+    - Token: make up a long random string and put the same value in `.env` as `MOPAY_WEBHOOK_TOKEN`.
 
-   Press "Send test" in MoPay; the site answers 200.
+    Press "Send test" in MoPay; the site answers 200.
+
 4. Run `php artisan config:cache` if config is cached.
 
 With the key set, checkout offers "Pay online now", order pages get a "Pay now" button, and approval emails
@@ -43,13 +44,13 @@ tunnel (for example `cloudflared tunnel --url http://localhost:8000`) with `APP_
 
 ## Sandbox numbers
 
-| M-Pesa | Result |
-| --- | --- |
-| 52211111 | Succeeds |
+| M-Pesa   | Result                 |
+| -------- | ---------------------- |
+| 52211111 | Succeeds               |
 | 52222222 | Pending, then succeeds |
-| 52233333 | Fails |
-| 52244444 | Cancelled |
-| 52255555 | Expires |
+| 52233333 | Fails                  |
+| 52244444 | Cancelled              |
+| 52255555 | Expires                |
 
 ## Sales report
 

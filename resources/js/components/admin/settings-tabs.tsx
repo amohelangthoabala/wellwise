@@ -1,7 +1,13 @@
 import { ViewTabs } from '@/components/admin/view-tabs';
 
+const pages = {
+    general: '/admin/settings',
+    delivery: '/admin/delivery',
+    staff: '/admin/staff',
+} as const;
+
 /** Switches between the owner-only settings pages. */
-export function SettingsTabs({ current }: { current: 'general' | 'delivery' }) {
+export function SettingsTabs({ current }: { current: keyof typeof pages }) {
     return (
         <ViewTabs
             label="Settings pages"
@@ -9,10 +15,9 @@ export function SettingsTabs({ current }: { current: 'general' | 'delivery' }) {
             views={[
                 { value: 'general', label: 'Shop and site', count: null },
                 { value: 'delivery', label: 'Delivery', count: null },
+                { value: 'staff', label: 'Staff', count: null },
             ]}
-            href={(view) =>
-                view === 'delivery' ? '/admin/delivery' : '/admin/settings'
-            }
+            href={(view) => pages[view as keyof typeof pages]}
         />
     );
 }

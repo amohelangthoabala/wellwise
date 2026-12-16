@@ -37,6 +37,9 @@ class SettingsController extends AdminController
                 'announcement' => $value('announcement'),
                 'headline' => $value('headline'),
                 'contact_email' => $value('contact_email'),
+                'mail_from_address' => $value('mail_from_address'),
+                'mail_from_name' => $value('mail_from_name'),
+                'mail_reply_to' => $value('mail_reply_to'),
                 'whatsapp' => $value('whatsapp'),
                 'instagram' => $value('instagram'),
                 'facebook' => $value('facebook'),
@@ -57,6 +60,11 @@ class SettingsController extends AdminController
             ])->values(),
             'readiness' => ShopReadiness::checks(),
             'onlinePayments' => OnlinePayments::enabled(),
+            'mailDefaults' => [
+                'address' => (string) config('mail.from.address'),
+                'name' => (string) config('mail.from.name'),
+                'domain' => self::mailDomain(),
+            ],
         ]);
     }
 
@@ -78,6 +86,14 @@ class SettingsController extends AdminController
             ], [
                 'whatsapp.regex' => 'Enter the number with its country code, e.g. +266 5800 0000.',
                 'url' => 'Paste the full https:// address of the page.',
+            ])),
+            'emails' => $this->saveValues($request->validate([
+                // Resend only sends from the domain set up there.
+                'mail_from_address' => ['nullable', 'email', 'max:254', 'ends_with:@'.self::mailDomain()],
+                'mail_from_name' => ['nullable', 'string', 'max:100'],
+                'mail_reply_to' => ['nullable', 'email', 'max:254'],
+            ], [
+                'mail_from_address.ends_with' => 'Emails can only be sent from an @'.self::mailDomain().' address.',
             ])),
             'files' => $this->saveFile($request),
             default => abort(404),
@@ -144,6 +160,12 @@ class SettingsController extends AdminController
         $path = $file && ! $request->boolean('remove') ? $file->store('site', 'public') : false;
 
         Setting::put($key, $path ? '/storage/'.$path : '');
+    }
+
+    /** The domain the website sends from, as set up in Resend (MAIL_FROM_ADDRESS in .env). */
+    private static function mailDomain(): string
+    {
+        return strtolower(substr(strrchr((string) config('mail.from.address'), '@') ?: '@', 1));
     }
 
     /** @param  array<string, mixed>  $values */

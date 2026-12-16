@@ -23,6 +23,9 @@ type Settings = {
     announcement: string;
     headline: string;
     contact_email: string;
+    mail_from_address: string;
+    mail_from_name: string;
+    mail_reply_to: string;
     whatsapp: string;
     instagram: string;
     facebook: string;
@@ -235,12 +238,14 @@ export default function SettingsPage({
     settings,
     payments,
     onlinePayments,
+    mailDefaults,
     files,
     readiness,
 }: {
     settings: Settings;
     payments: { value: string; label: string; instructions: string }[];
     onlinePayments: boolean;
+    mailDefaults: { address: string; name: string; domain: string };
     files: { key: string; label: string; url: string | null; pdf: boolean }[];
     readiness: ReadinessCheck[];
 }) {
@@ -502,6 +507,62 @@ export default function SettingsPage({
                                     />
                                 </Field>
                             </div>
+                        </>
+                    )}
+                </Section>
+
+                <Section
+                    section="emails"
+                    title="Website emails"
+                    description="The address order confirmations, event emails and password resets come from, and where customers' replies go."
+                >
+                    {(errors) => (
+                        <>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Field
+                                    id="mail_from_address"
+                                    label="Send from"
+                                    hint={`Must end with @${mailDefaults.domain}. Empty uses ${mailDefaults.address}.`}
+                                    error={errors.mail_from_address}
+                                >
+                                    <Input
+                                        id="mail_from_address"
+                                        name="mail_from_address"
+                                        type="email"
+                                        placeholder={`info@${mailDefaults.domain}`}
+                                        defaultValue={
+                                            settings.mail_from_address
+                                        }
+                                    />
+                                </Field>
+                                <Field
+                                    id="mail_from_name"
+                                    label="Sender name"
+                                    hint={`What inboxes show as the sender. Empty uses "${mailDefaults.name}".`}
+                                    error={errors.mail_from_name}
+                                >
+                                    <Input
+                                        id="mail_from_name"
+                                        name="mail_from_name"
+                                        placeholder={mailDefaults.name}
+                                        defaultValue={settings.mail_from_name}
+                                    />
+                                </Field>
+                            </div>
+                            <Field
+                                id="mail_reply_to"
+                                label="Replies go to"
+                                hint="When a customer presses Reply. Use an address someone reads, such as support@. Empty sends replies to the sender address."
+                                error={errors.mail_reply_to}
+                            >
+                                <Input
+                                    id="mail_reply_to"
+                                    name="mail_reply_to"
+                                    type="email"
+                                    placeholder={`support@${mailDefaults.domain}`}
+                                    defaultValue={settings.mail_reply_to}
+                                />
+                            </Field>
                         </>
                     )}
                 </Section>
